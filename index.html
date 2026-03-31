@@ -2,8 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Full mobile responsiveness: disable scaling, allow pinch zoom for accessibility -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1a1a2e">
+  
   <title>Chaos Catch Survival</title>
+  <meta name="description" content="Chaos Catcher – a fast-paced survival game. Catch gems, grapes and feathers while dodging rocks, fire and bombs on mobile and desktop!">
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,11 +44,11 @@
       <div class="modal-box">
         <div class="icon-header">🍇 🦚 💎</div>
         <h1 class="main-title">CHAOS CATCHER</h1>
-        <p class="subtitle">Drag the track to catch the treasures.</p>
+        <p class="subtitle">Move the track to catch the treasures.</p>
         
         <div class="rules-box">
-          <p>✔️ Catch Gems, Grapes & Feathers</p>
-          <p>❌ Avoid Rocks & Fire Orbs</p>
+          <p>✔️ Catch Gems, Grapes &amp; Feathers</p>
+          <p>❌ Avoid Rocks &amp; Fire Orbs</p>
           <p class="danger-text">💀 BOMB = INSTANT DEATH</p>
         </div>
         
@@ -63,7 +70,16 @@
         <button id="restart-btn" class="primary-btn">TRY AGAIN</button>
       </div>
     </div>
-    
+
+    <!-- Mobile arrow controls (shown on touch devices) -->
+    <div id="mobile-controls" aria-label="Mobile game controls" role="group">
+      <button id="btn-left" class="ctrl-btn" aria-label="Move left">◀</button>
+      <button id="btn-right" class="ctrl-btn" aria-label="Move right">▶</button>
+    </div>
+
+    <!-- Touch hint -->
+    <div id="touch-hint">Drag finger or use arrows to move</div>
+
   </div>
   
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>

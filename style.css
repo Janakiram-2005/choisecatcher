@@ -1,160 +1,469 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+html, body {
+  width: 100%;
+  height: 100%;
+  height: -webkit-fill-available;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
 body {
   font-family: 'Outfit', sans-serif;
-  background-color: #e5e9f0;
+  background-color: #1a1a2e;
+  background-image: radial-gradient(ellipse at top, #16213e, #0f3460, #1a1a2e);
   color: #333;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 100vh;
-  overflow: hidden; 
   user-select: none;
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #game-container {
   position: relative;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
+  /* On small screens: fill the viewport completely */
   max-width: 600px;
   max-height: 900px;
   background: linear-gradient(to bottom, #74ebd5 0%, #acb6e5 100%);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4), 0 0 0 4px rgba(142, 68, 173, 0.4);
   overflow: hidden;
-  border: 4px solid #fff;
-  border-radius: 8px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-radius: 0;
   transition: filter 1s ease, background 2s ease;
 }
 
-/* Base structural UI */
+/* Matter.js injects a <canvas> — absolutely position it inside the container */
+#game-container canvas {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  display: block;
+  z-index: 1;
+}
+
+/* On larger screens restore the card look */
+@media (min-width: 620px) {
+  #game-container {
+    border-radius: 12px;
+    border: 4px solid rgba(255,255,255,0.5);
+    height: min(900px, 95vh);
+    width: min(600px, 95vw);
+  }
+}
+
+/* On true mobile (small screens) fill the whole viewport */
+@media (max-width: 619px) {
+  #game-container {
+    max-width: none;
+    max-height: none;
+    width: 100%;
+    height: 100%;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* ----------------------------------------
+   TOP BAR
+---------------------------------------- */
 #top-bar {
   position: absolute;
-  top: 15px; left: 15px; right: 15px;
+  top: max(10px, env(safe-area-inset-top, 10px));
+  left: 10px;
+  right: 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(10px);
-  padding: 12px 20px;
-  border-radius: 15px;
-  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: clamp(6px, 2vw, 12px) clamp(10px, 3vw, 20px);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
   z-index: 100;
   pointer-events: none;
+  gap: 6px;
+  /* Must sit above the canvas */
+  z-index: 10;
 }
 
-.top-item { font-size: 1.1rem; font-weight: 800; color: #2c3e50; }
-#score-display { color: #8e44ad; font-size: 1.4rem; font-weight: 900; }
-#combo-display { color: #e67e22; font-size: 1.4rem; transition: transform 0.1s; }
-.combo-container.active #combo-display { transform: scale(1.3); color: #d35400; }
+.top-item {
+  font-size: clamp(0.65rem, 3vw, 1rem);
+  font-weight: 800;
+  color: #2c3e50;
+  white-space: nowrap;
+}
 
-#lives-container { display: flex; gap: 8px; }
+#score-display {
+  color: #8e44ad;
+  font-size: clamp(0.9rem, 4vw, 1.4rem);
+  font-weight: 900;
+}
+
+#combo-display {
+  color: #e67e22;
+  font-size: clamp(0.9rem, 4vw, 1.4rem);
+  transition: transform 0.1s;
+}
+
+.combo-container.active #combo-display {
+  transform: scale(1.3);
+  color: #d35400;
+}
+
+#lives-container {
+  display: flex;
+  gap: clamp(4px, 1.5vw, 8px);
+  align-items: center;
+}
+
 .life-icon {
-  width: 18px; height: 18px;
+  width: clamp(12px, 3.5vw, 18px);
+  height: clamp(12px, 3.5vw, 18px);
   background: #e74c3c;
   clip-path: polygon(50% 100%, 0% 50%, 0% 0%, 50% 25%, 100% 0%, 100% 50%);
   border-radius: 2px;
   transition: opacity 0.3s, transform 0.3s;
 }
-.life-icon.lost { opacity: 0.2; transform: scale(0.6); background: #95a5a6; }
 
-/* ---------------------------------------
-   CHAOS EVENTS UI
---------------------------------------- */
+.life-icon.lost {
+  opacity: 0.2;
+  transform: scale(0.6);
+  background: #95a5a6;
+}
 
-/* 1. Shakes */
+/* ----------------------------------------
+   MOBILE JOYSTICK CONTROL
+---------------------------------------- */
+#mobile-controls {
+  display: flex;                          /* always visible */
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom, 16px));
+  left: 0;
+  right: 0;
+  justify-content: space-between;
+  padding: 0 clamp(16px, 5vw, 40px);
+  z-index: 20;
+  pointer-events: auto;
+}
+
+/* .visible toggle kept for JS compatibility */
+#mobile-controls.visible {
+  display: flex;
+}
+
+.ctrl-btn {
+  width: clamp(60px, 18vw, 84px);
+  height: clamp(60px, 18vw, 84px);
+  border-radius: 50%;
+  background: linear-gradient(145deg, rgba(142,68,173,0.85), rgba(52,31,151,0.85));
+  border: 3px solid rgba(255,255,255,0.75);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(24px, 7vw, 36px);
+  color: #fff;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+  box-shadow:
+    0 6px 20px rgba(142,68,173,0.5),
+    0 2px 6px rgba(0,0,0,0.3),
+    inset 0 1px 0 rgba(255,255,255,0.35);
+}
+
+.ctrl-btn:active,
+.ctrl-btn.pressed {
+  transform: scale(0.85);
+  box-shadow:
+    0 2px 10px rgba(142,68,173,0.6),
+    0 1px 3px rgba(0,0,0,0.3),
+    inset 0 1px 0 rgba(255,255,255,0.2);
+  background: linear-gradient(145deg, rgba(211,84,0,0.9), rgba(142,68,173,0.9));
+}
+
+/* ----------------------------------------
+   CHAOS EVENTS ANIMATIONS
+---------------------------------------- */
 @keyframes shake {
-  0% { transform: translate(3px, 3px); }
-  25% { transform: translate(-3px, 0px); }
-  50% { transform: translate(0px, 4px); }
-  75% { transform: translate(4px, -3px); }
+  0%   { transform: translate(3px, 3px); }
+  25%  { transform: translate(-3px, 0px); }
+  50%  { transform: translate(0px, 4px); }
+  75%  { transform: translate(4px, -3px); }
   100% { transform: translate(-2px, -3px); }
 }
-.shake-med { animation: shake 0.3s 1; }
+.shake-med     { animation: shake 0.3s 1; }
 .shake-extreme { animation: shake 0.1s infinite; }
 
-/* 2. Weather Overlays */
 #fog-overlay {
   position: absolute; inset: 0;
   background: rgba(236, 240, 241, 0.7);
   backdrop-filter: blur(6px);
-  z-index: 50; transition: opacity 1.5s ease;
-  pointer-events: none; opacity: 1;
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 50;
+  transition: opacity 1.5s ease;
+  pointer-events: none;
+  opacity: 1;
 }
 #fog-overlay.hidden { opacity: 0; }
 
 @keyframes raindrop {
   from { transform: translateY(-50px) translateX(0px); opacity: 0; }
-  50% { opacity: 1; }
-  to { transform: translateY(100vh) translateX(100px); opacity: 0; } /* Wind angle */
+  50%  { opacity: 1; }
+  to   { transform: translateY(100vh) translateX(100px); opacity: 0; }
 }
 
 #weather-layer {
   position: absolute; inset: 0;
-  z-index: 40; pointer-events: none;
-  transition: opacity 1s; opacity: 1;
-  background-image: 
-    linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0) 100%);
+  z-index: 40;
+  pointer-events: none;
+  transition: opacity 1s;
+  opacity: 1;
+  background-image: linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0) 100%);
   background-size: 20px 200px;
   animation: raindrop 0.5s linear infinite;
 }
 #weather-layer.hidden { opacity: 0; animation: none; }
 
-/* 3. Event Notification Banner */
+/* ----------------------------------------
+   EVENT BANNER
+---------------------------------------- */
 #event-banner {
-  position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
-  background: #c0392b; color: #fff;
-  padding: 10px 25px; border-radius: 30px;
-  font-weight: 900; box-shadow: 0 4px 15px rgba(192, 57, 43, 0.4);
-  z-index: 60; transition: top 0.4s, opacity 0.4s, transform 0.4s;
-  pointer-events: none; opacity: 1; letter-spacing: 2px;
+  position: absolute;
+  top: clamp(60px, 14vw, 85px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #c0392b;
+  color: #fff;
+  padding: clamp(6px, 2vw, 10px) clamp(14px, 4vw, 25px);
+  border-radius: 30px;
+  font-weight: 900;
+  font-size: clamp(0.65rem, 3vw, 0.9rem);
+  letter-spacing: clamp(1px, 0.5vw, 2px);
+  box-shadow: 0 4px 15px rgba(192, 57, 43, 0.4);
+  z-index: 15;
+  transition: top 0.4s, opacity 0.4s, transform 0.4s;
+  pointer-events: none;
+  opacity: 1;
+  white-space: nowrap;
 }
-#event-banner.hidden { top: 60px; opacity: 0; transform: translateX(-50%) scale(0.8); }
-.event-storm { background: #2c3e50 !important; color: #f1c40f !important; }
+#event-banner.hidden {
+  top: 50px;
+  opacity: 0;
+  transform: translateX(-50%) scale(0.8);
+}
+.event-storm    { background: #2c3e50 !important; color: #f1c40f !important; }
 .event-positive { background: #27ae60 !important; color: #fff !important; }
-.event-danger { background: #8e44ad !important; color: #fff !important; }
+.event-danger   { background: #8e44ad !important; color: #fff !important; }
 
-/* Clean Dashboard Modals */
+/* ----------------------------------------
+   MODAL OVERLAYS
+---------------------------------------- */
 .modal-overlay {
-  position: absolute; inset: 0; display: flex; flex-direction: column;
-  justify-content: center; align-items: center;
-  background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px);
-  pointer-events: auto; z-index: 200; transition: opacity 0.3s;
+  position: absolute; inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  pointer-events: auto;
+  z-index: 50;
+  transition: opacity 0.3s;
+  padding: clamp(12px, 4vw, 20px);
 }
 .modal-overlay.hidden { opacity: 0; pointer-events: none; }
 
 .modal-box {
-  background: white; padding: 40px; border-radius: 20px;
+  background: white;
+  padding: clamp(20px, 6vw, 40px);
+  border-radius: 20px;
   box-shadow: 0 15px 40px rgba(0,0,0,0.15);
-  text-align: center; max-width: 90%; width: 400px;
+  text-align: center;
+  width: 100%;
+  max-width: 400px;
   border: 1px solid rgba(0,0,0,0.05);
 }
 
-.icon-header { font-size: 2.5rem; margin-bottom: 5px; }
-.main-title { font-size: 2.8rem; font-weight: 900; color: #8e44ad; line-height: 1.1; margin-bottom: 5px; text-transform: uppercase;}
-.subtitle { font-size: 1.1rem; color: #7f8c8d; margin-bottom: 20px; }
+.icon-header {
+  font-size: clamp(1.6rem, 7vw, 2.5rem);
+  margin-bottom: 5px;
+}
+
+.main-title {
+  font-size: clamp(1.8rem, 8vw, 2.8rem);
+  font-weight: 900;
+  color: #8e44ad;
+  line-height: 1.1;
+  margin-bottom: 5px;
+  text-transform: uppercase;
+}
+
+.subtitle {
+  font-size: clamp(0.85rem, 3.5vw, 1.1rem);
+  color: #7f8c8d;
+  margin-bottom: clamp(12px, 4vw, 20px);
+}
 
 .rules-box {
-  background: #f8f9fa; border-radius: 12px; padding: 15px;
-  text-align: left; margin-bottom: 25px; border: 1px solid #eee;
+  background: #f8f9fa;
+  border-radius: 12px;
+  padding: clamp(10px, 3vw, 15px);
+  text-align: left;
+  margin-bottom: clamp(14px, 4vw, 25px);
+  border: 1px solid #eee;
 }
-.rules-box p { font-size: 1.1rem; margin-bottom: 8px; font-weight: 600; color: #2c3e50; }
+
+.rules-box p {
+  font-size: clamp(0.78rem, 3.2vw, 1.05rem);
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: #2c3e50;
+}
 .rules-box p:last-child { margin-bottom: 0; }
 
-.danger-text { color: #e74c3c !important; font-weight: 800 !important; }
-.highscore-badge { font-weight: 900; font-size: 1.2rem; margin-bottom: 20px; color: #f39c12; }
+.danger-text   { color: #e74c3c !important; font-weight: 800 !important; }
 
-#gameover-title { font-size: 3.2rem; font-weight: 900; color: #c0392b; margin-bottom: 5px; }
-#gameover-reason { font-size: 1.3rem; font-weight: 800; color: #34495e; margin-bottom: 20px; }
+.highscore-badge {
+  font-weight: 900;
+  font-size: clamp(0.9rem, 3.5vw, 1.2rem);
+  margin-bottom: clamp(12px, 4vw, 20px);
+  color: #f39c12;
+}
 
-.stats-box { margin-bottom: 30px; }
-.stats-box h2 { font-size: 1.5rem; color: #7f8c8d; }
-.highlight { font-size: 2.5rem; color: #2ecc71; font-weight: 900; display: block; margin-top: 5px;}
+#gameover-title {
+  font-size: clamp(2rem, 9vw, 3.2rem);
+  font-weight: 900;
+  color: #c0392b;
+  margin-bottom: 5px;
+}
+
+#gameover-reason {
+  font-size: clamp(0.9rem, 3.5vw, 1.3rem);
+  font-weight: 800;
+  color: #34495e;
+  margin-bottom: clamp(12px, 4vw, 20px);
+  padding: 0 8px;
+}
+
+.stats-box { margin-bottom: clamp(16px, 5vw, 30px); }
+
+.stats-box h2 {
+  font-size: clamp(1rem, 4vw, 1.5rem);
+  color: #7f8c8d;
+}
+
+.highlight {
+  font-size: clamp(1.8rem, 8vw, 2.5rem);
+  color: #2ecc71;
+  font-weight: 900;
+  display: block;
+  margin-top: 5px;
+}
 
 .primary-btn {
-  background: linear-gradient(135deg, #e67e22, #d35400); color: #fff; border: none;
-  font-family: inherit; font-size: 1.4rem; font-weight: 800; padding: 15px 40px;
-  border-radius: 40px; cursor: pointer; box-shadow: 0 8px 15px rgba(211, 84, 0, 0.3);
-  transition: transform 0.2s, box-shadow 0.2s; width: 100%;
+  background: linear-gradient(135deg, #e67e22, #d35400);
+  color: #fff;
+  border: none;
+  font-family: inherit;
+  font-size: clamp(1rem, 4.5vw, 1.4rem);
+  font-weight: 800;
+  padding: clamp(12px, 3.5vw, 15px) clamp(24px, 8vw, 40px);
+  border-radius: 40px;
+  cursor: pointer;
+  box-shadow: 0 8px 15px rgba(211, 84, 0, 0.3);
+  transition: transform 0.2s, box-shadow 0.2s;
+  width: 100%;
 }
-.primary-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(211, 84, 0, 0.5); }
+.primary-btn:hover,
+.primary-btn:active {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(211, 84, 0, 0.5);
+}
+
+/* ----------------------------------------
+   LANDSCAPE MODE ADJUSTMENTS
+---------------------------------------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  #game-container {
+    max-width: 100vw;
+    max-height: 100vh;
+    border-radius: 0;
+    border: none;
+  }
+
+  .modal-box {
+    padding: 14px 20px;
+  }
+
+  .icon-header { display: none; }
+
+  .main-title {
+    font-size: clamp(1.2rem, 5vw, 1.8rem);
+    margin-bottom: 2px;
+  }
+
+  .subtitle { margin-bottom: 8px; }
+
+  .rules-box {
+    padding: 8px 10px;
+    margin-bottom: 10px;
+  }
+  .rules-box p { margin-bottom: 4px; }
+
+  .highscore-badge { margin-bottom: 10px; }
+
+  .primary-btn {
+    padding: 10px 20px;
+  }
+
+  #mobile-controls.visible {
+    bottom: max(8px, env(safe-area-inset-bottom, 8px));
+  }
+
+  .ctrl-btn {
+    width: clamp(44px, 10vh, 64px);
+    height: clamp(44px, 10vh, 64px);
+    font-size: clamp(18px, 5vh, 28px);
+  }
+}
+
+/* ----------------------------------------
+   TOUCH HINT INDICATOR (shows briefly)
+---------------------------------------- */
+@keyframes fadeOutHint {
+  0%   { opacity: 1; }
+  70%  { opacity: 1; }
+  100% { opacity: 0; pointer-events: none; }
+}
+
+#touch-hint {
+  position: absolute;
+  bottom: clamp(100px, 25vw, 130px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.55);
+  color: #fff;
+  font-size: clamp(0.7rem, 2.5vw, 0.9rem);
+  font-weight: 700;
+  padding: 6px 16px;
+  border-radius: 20px;
+  z-index: 25;
+  pointer-events: none;
+  white-space: nowrap;
+  display: none;
+  animation: fadeOutHint 3.5s ease forwards;
+}
+#touch-hint.visible { display: block; }
