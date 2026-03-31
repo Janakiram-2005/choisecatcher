@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chaos Catch Survival</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-container">
+    
+    <!-- Environmental Overlays -->
+    <div id="weather-layer" class="hidden"></div>
+    <div id="fog-overlay" class="hidden"></div>
+    
+    <!-- Chaos Event Banner -->
+    <div id="event-banner" class="hidden">
+      <h2 id="event-text">WARNING: WIND GUST</h2>
+    </div>
+
+    <!-- UI Top Bar -->
+    <div id="top-bar">
+      <div class="top-item score-container">Score: <span id="score-display">0</span></div>
+      <div class="top-item combo-container">Combo: <span id="combo-display">x1</span></div>
+      <div class="top-item lives-icons" id="lives-container">
+        <!-- Hearts injected by JS -->
+      </div>
+    </div>
+
+    <!-- Dashboard (Main Menu) -->
+    <div id="dashboard-overlay" class="modal-overlay">
+      <div class="modal-box">
+        <div class="icon-header">🍇 🦚 💎</div>
+        <h1 class="main-title">CHAOS CATCHER</h1>
+        <p class="subtitle">Drag the track to catch the treasures.</p>
+        
+        <div class="rules-box">
+          <p>✔️ Catch Gems, Grapes & Feathers</p>
+          <p>❌ Avoid Rocks & Fire Orbs</p>
+          <p class="danger-text">💀 BOMB = INSTANT DEATH</p>
+        </div>
+        
+        <div class="highscore-badge">High Score: <span id="highscore-display">0</span></div>
+        <button id="start-btn" class="primary-btn">PLAY NOW</button>
+      </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameover-overlay" class="modal-overlay hidden">
+      <div class="modal-box">
+        <h1 id="gameover-title">GAME OVER</h1>
+        <p id="gameover-reason">You missed too many items!</p>
+        
+        <div class="stats-box">
+          <h2>Final Score: <span id="final-score" class="highlight">0</span></h2>
+        </div>
+        
+        <button id="restart-btn" class="primary-btn">TRY AGAIN</button>
+      </div>
+    </div>
+    
+  </div>
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

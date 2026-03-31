@@ -1,0 +1,160 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background-color: #e5e9f0;
+  color: #333;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  overflow: hidden; 
+  user-select: none;
+  touch-action: none;
+}
+
+#game-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  max-width: 600px;
+  max-height: 900px;
+  background: linear-gradient(to bottom, #74ebd5 0%, #acb6e5 100%);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  border: 4px solid #fff;
+  border-radius: 8px;
+  transition: filter 1s ease, background 2s ease;
+}
+
+/* Base structural UI */
+#top-bar {
+  position: absolute;
+  top: 15px; left: 15px; right: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  padding: 12px 20px;
+  border-radius: 15px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+  z-index: 100;
+  pointer-events: none;
+}
+
+.top-item { font-size: 1.1rem; font-weight: 800; color: #2c3e50; }
+#score-display { color: #8e44ad; font-size: 1.4rem; font-weight: 900; }
+#combo-display { color: #e67e22; font-size: 1.4rem; transition: transform 0.1s; }
+.combo-container.active #combo-display { transform: scale(1.3); color: #d35400; }
+
+#lives-container { display: flex; gap: 8px; }
+.life-icon {
+  width: 18px; height: 18px;
+  background: #e74c3c;
+  clip-path: polygon(50% 100%, 0% 50%, 0% 0%, 50% 25%, 100% 0%, 100% 50%);
+  border-radius: 2px;
+  transition: opacity 0.3s, transform 0.3s;
+}
+.life-icon.lost { opacity: 0.2; transform: scale(0.6); background: #95a5a6; }
+
+/* ---------------------------------------
+   CHAOS EVENTS UI
+--------------------------------------- */
+
+/* 1. Shakes */
+@keyframes shake {
+  0% { transform: translate(3px, 3px); }
+  25% { transform: translate(-3px, 0px); }
+  50% { transform: translate(0px, 4px); }
+  75% { transform: translate(4px, -3px); }
+  100% { transform: translate(-2px, -3px); }
+}
+.shake-med { animation: shake 0.3s 1; }
+.shake-extreme { animation: shake 0.1s infinite; }
+
+/* 2. Weather Overlays */
+#fog-overlay {
+  position: absolute; inset: 0;
+  background: rgba(236, 240, 241, 0.7);
+  backdrop-filter: blur(6px);
+  z-index: 50; transition: opacity 1.5s ease;
+  pointer-events: none; opacity: 1;
+}
+#fog-overlay.hidden { opacity: 0; }
+
+@keyframes raindrop {
+  from { transform: translateY(-50px) translateX(0px); opacity: 0; }
+  50% { opacity: 1; }
+  to { transform: translateY(100vh) translateX(100px); opacity: 0; } /* Wind angle */
+}
+
+#weather-layer {
+  position: absolute; inset: 0;
+  z-index: 40; pointer-events: none;
+  transition: opacity 1s; opacity: 1;
+  background-image: 
+    linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0) 100%);
+  background-size: 20px 200px;
+  animation: raindrop 0.5s linear infinite;
+}
+#weather-layer.hidden { opacity: 0; animation: none; }
+
+/* 3. Event Notification Banner */
+#event-banner {
+  position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
+  background: #c0392b; color: #fff;
+  padding: 10px 25px; border-radius: 30px;
+  font-weight: 900; box-shadow: 0 4px 15px rgba(192, 57, 43, 0.4);
+  z-index: 60; transition: top 0.4s, opacity 0.4s, transform 0.4s;
+  pointer-events: none; opacity: 1; letter-spacing: 2px;
+}
+#event-banner.hidden { top: 60px; opacity: 0; transform: translateX(-50%) scale(0.8); }
+.event-storm { background: #2c3e50 !important; color: #f1c40f !important; }
+.event-positive { background: #27ae60 !important; color: #fff !important; }
+.event-danger { background: #8e44ad !important; color: #fff !important; }
+
+/* Clean Dashboard Modals */
+.modal-overlay {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px);
+  pointer-events: auto; z-index: 200; transition: opacity 0.3s;
+}
+.modal-overlay.hidden { opacity: 0; pointer-events: none; }
+
+.modal-box {
+  background: white; padding: 40px; border-radius: 20px;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+  text-align: center; max-width: 90%; width: 400px;
+  border: 1px solid rgba(0,0,0,0.05);
+}
+
+.icon-header { font-size: 2.5rem; margin-bottom: 5px; }
+.main-title { font-size: 2.8rem; font-weight: 900; color: #8e44ad; line-height: 1.1; margin-bottom: 5px; text-transform: uppercase;}
+.subtitle { font-size: 1.1rem; color: #7f8c8d; margin-bottom: 20px; }
+
+.rules-box {
+  background: #f8f9fa; border-radius: 12px; padding: 15px;
+  text-align: left; margin-bottom: 25px; border: 1px solid #eee;
+}
+.rules-box p { font-size: 1.1rem; margin-bottom: 8px; font-weight: 600; color: #2c3e50; }
+.rules-box p:last-child { margin-bottom: 0; }
+
+.danger-text { color: #e74c3c !important; font-weight: 800 !important; }
+.highscore-badge { font-weight: 900; font-size: 1.2rem; margin-bottom: 20px; color: #f39c12; }
+
+#gameover-title { font-size: 3.2rem; font-weight: 900; color: #c0392b; margin-bottom: 5px; }
+#gameover-reason { font-size: 1.3rem; font-weight: 800; color: #34495e; margin-bottom: 20px; }
+
+.stats-box { margin-bottom: 30px; }
+.stats-box h2 { font-size: 1.5rem; color: #7f8c8d; }
+.highlight { font-size: 2.5rem; color: #2ecc71; font-weight: 900; display: block; margin-top: 5px;}
+
+.primary-btn {
+  background: linear-gradient(135deg, #e67e22, #d35400); color: #fff; border: none;
+  font-family: inherit; font-size: 1.4rem; font-weight: 800; padding: 15px 40px;
+  border-radius: 40px; cursor: pointer; box-shadow: 0 8px 15px rgba(211, 84, 0, 0.3);
+  transition: transform 0.2s, box-shadow 0.2s; width: 100%;
+}
+.primary-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(211, 84, 0, 0.5); }
